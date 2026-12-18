@@ -63,7 +63,7 @@
   ![User schema with duplicate indexes](screenshots/code0-1c-user-schema.png)
   ![Check and Incident schemas](screenshots/code0-1d-check-incident.png)
   ![Design decisions](screenshots/code0-1e-decisions.png)
-  ![My corrections sent to Code0](screenshots/code0-1f-corrections.png)
+  ![New session reading my corrected design from CODE0_LOG.md](screenshots/code0-1f-corrections.png)
 
 ---
 
@@ -136,9 +136,75 @@
 - **Screenshots:**
 
   ![Prompt with my review fixes](screenshots/code0-2-prompt.png)
+  ![Prompt rules: only edit models, node --check only](screenshots/code0-2-prompt-rules.png)
   ![User.js fix: toJSON transform and hook without next](screenshots/code0-2a-user-fix.png)
   ![Monitor.js fix: name, interval limits, isActive, indexes](screenshots/code0-2b-monitor-fix.png)
   ![Check.js fix: fields, TTL and monitor/timestamp indexes](screenshots/code0-2c-check-fix.png)
   ![Incident.js fix: open/resolved, startedAt, reason](screenshots/code0-2d-incident-fix.png)
   ![Code0's summary (wrongly calls the hook "synchronous")](screenshots/code0-2e-summary.png)
   ![Model verification script output](screenshots/code0-2-verified.png)
+
+---
+
+## Activity 3: Authentication (register, login, JWT) *(in progress)*
+
+- **Prompt:**
+  > Read docs/PLAN.md, docs/CODE0_LOG.md and every file in backend/src first.
+  > The models are final and verified: do NOT create, rewrite or edit them, and
+  > do NOT edit server.js or config/db.js. If any file you expect is missing,
+  > STOP and tell me instead of recreating it. Implement authentication:
+  > AppError, error handler additions (400 / 409 / 404), validate middleware,
+  > JWT auth middleware, register / login / me controller (no hashing in the
+  > controller, same 401 for unknown email or wrong password, 7-day tokens),
+  > express-validator routes, and mount them at `/api/auth`.
+
+  I added the "do not edit / STOP if missing" rules because in an earlier
+  attempt Code0 recreated the models from memory when it couldn't find them
+  (see Challenge 3 in `CODE0_CHALLENGES.md`).
+
+- **What Code0 produced:**
+  `utils/AppError.js`, `middleware/validate.js`, `middleware/auth.js`,
+  `controllers/authController.js`, `routes/authRoutes.js`, an extended
+  `middleware/errorHandler.js`, and two lines in `app.js` mounting the routes.
+
+- **What I verified and changed:**
+  - Checked with `git diff` that the models, `server.js` and `config/db.js`
+    were untouched this time (zero changes). ✅
+  - `AppError.js` and `auth.js` were correct.
+  - **Register and login never reached the controller.** In the final
+    `authRoutes.js`, both routes ended with an inline validation function that
+    called `next()`, and `register` / `login` were imported but never used. So
+    `POST /api/auth/register` and `/login` would fall through to the 404
+    handler. Code0 had first written a version that called the controllers,
+    then replaced it while adding validation rules.
+  - **The summary didn't match the code.** Code0's final summary said the
+    routes handled register and login, but the file didn't. I checked the
+    actual files instead of relying on the summary.
+  - `validate.js` was written but never used; the same code was duplicated
+    inline in the routes.
+  - Validation errors used `error.param`, but express-validator v7 uses
+    `error.path`, so every `field` would have been `undefined`.
+  - Login used `User.findOne({ email })` without lowercasing, although the
+    prompt asked for it (Code0 mentioned this itself in its summary).
+  - Smaller issues: an unused `mongoose` import in the error handler, stack
+    traces logged for every expected 401, and validation duplicated in the
+    controller.
+
+  I sent these back to Code0 with a list of exact fixes.
+
+- **Fixes and test results:** *(to fill in after the fix and manual tests)*
+  - [ ] Routes call `validate` and the controllers
+  - [ ] `error.path`, `normalizeEmail()`, controller validation removed
+  - [ ] `node scripts/verifyModels.js` still all ✅
+  - [ ] Register → 201, same again → 409, weak password → 400
+  - [ ] Login correct → 200, wrong password → 401, unknown email → 401
+  - [ ] `GET /me` with token → 200, without token → 401
+
+- **Outcome:** *(to fill in)*
+
+- **Screenshots:**
+
+  ![Prompt with "don't touch the models" rules](screenshots/code0-3-prompt.png)
+  ![authRoutes.js: /register ends in next(), controller never called](screenshots/code0-3-routes-before-1.png)
+  ![authRoutes.js: /login also ends in next(); only /me uses a controller](screenshots/code0-3-routes-before-2.png)
+  ![Code0's summary claiming the routes were done](screenshots/code0-3-summary.png)

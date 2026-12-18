@@ -40,7 +40,7 @@ Keep important decisions in repository files rather than only in the AI chat.
 Files are versioned, shareable, and can give any new session the context it
 needs, so a corrupted chat doesn't mean lost work.
 
-📸 `screenshots/code0-challenge-1-openrouter-error.png`
+![OpenRouter 400 error](screenshots/code0-challenge-1-openrouter-error_1.png)
 
 ---
 
@@ -90,6 +90,8 @@ indefinitely (88+ seconds) until I stopped it.
   the models (see Activity 2 in `CODE0_LOG.md`), which I sent back to Code0
   for fixing.
 - Committed the changes myself after reviewing them.
+- In later prompts I asked for verification with commands that finish on
+  their own (`node --check`), and Code0 followed this.
 
 **Lesson**
 An agent marking a task "finished" is not verification. I check the final
@@ -97,13 +99,73 @@ files, run the app myself, and only then commit. For automated verification,
 use commands that finish on their own (for example a test suite or a syntax
 check), not a server that runs forever.
 
-📸 `screenshots/code0-challenge-2-verification-loop.png`
+![Verification loop](screenshots/code0-challenge-2-verification-loop_1.png)
+![Every task marked "not committed"](screenshots/code0-challenge-2-not-committed.png)
+
+---
+
+## Challenge 3: Plan built on a branch without my code, then files recreated from memory
+
+**What happened**
+For the authentication plan, Code0 asked where to build it. I chose **New
+branch** (cut from `main`) and ticked "Use this branch for every plan in this
+chat". At that point my scaffold and models were only on the
+`code0/backend-scaffold-and-models` branch and had not been merged into
+`main` yet, so the new branch had no `backend/src` folder at all. This part
+was my mistake: I created the feature branch before merging the previous one.
+
+Instead of stopping, the agent searched the filesystem, then **recreated the
+missing files from memory**: models, `config/db.js`, `app.js` and
+`server.js`. My prompt had said "Don't change the models". The run took about
+42 minutes and 1.5M tokens. The recreated code had regressions compared with
+my verified versions:
+- Monitor went back to `checkInterval`; Check lost its TTL index and gained a
+  `status` enum with `isUp` defaulting to `true`.
+- Incident went back to `open/pending/closed`, with a non-partial unique index
+  `{ monitor: 1, status: 2 }` that would block a monitor's second *resolved*
+  incident.
+- The auth controller hashed the password before `User.create()`, and the
+  model's pre-save hook hashed it again, so login could never succeed.
+- `AppError.js` had no `export`, so the server would crash on start, but
+  `node --check` passed because it only checks syntax.
+
+The agent also committed these files on its branch, so when I tried to merge
+my real scaffold in, Git reported add/add conflicts in all eight files.
+
+**Cause**
+- My mistake: I created the new branch from `main` before merging my previous
+  feature branch into it.
+- The tool's mistake: the agent filled the gap by inventing files rather than
+  reporting that they were missing, even though the prompt said not to change
+  the models.
+
+**Workaround**
+- Aborted the merge and discarded the agent's branch changes (`git merge
+  --abort`, `git restore`), moving its recreated folder aside as evidence.
+- Merged `code0/backend-scaffold-and-models` into `main`, then created a clean
+  `feature/auth` branch from `main`.
+- Re-ran `node scripts/verifyModels.js`, which confirmed my verified models
+  were back (all checks passed).
+- Re-ran the auth task with explicit rules: "the models are final: do NOT
+  create, rewrite or edit them; if a file is missing, STOP and tell me". This
+  time `git diff` showed zero changes to the models.
+- I now merge each finished branch into `main` before starting the next
+  plan, create the next feature branch myself (`feature/auth`), and pick
+  "The branch you're on" in Code0's branch dialog.
+
+**Lesson**
+Merge each finished feature branch into `main` before starting the next plan,
+and tell the agent what it must not touch and what to do if something is
+missing. A syntax check is not enough: my own verification script caught what
+`node --check` could not.
+
+![Branch dialog: "New branch, cut from main"](screenshots/code0-challenge-3-branch.png)
 
 ---
 
 ## Overall
 
 Code0 was useful for design discussion and for generating the first version
-of files quickly, but both problems showed that the output and the process
+of files quickly, but these problems showed that the output and the process
 need human checking. In each case, the fix was to understand the cause and
-keep control of verification and commits myself.
+keep control of verification, branches and commits myself.
