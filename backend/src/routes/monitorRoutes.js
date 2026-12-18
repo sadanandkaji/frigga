@@ -1,5 +1,5 @@
 import express from 'express';
-import { body } from 'express-validator';
+import { body, query } from 'express-validator';
 import {
   list,
   create,
@@ -8,6 +8,7 @@ import {
   setActive,
   remove,
 } from '../controllers/monitorController.js';
+import { getChecks, getIncidents, getStats, loadMonitor } from '../controllers/statsController.js';
 import auth from '../middleware/auth.js';
 import validate from '../middleware/validate.js';
 
@@ -44,5 +45,10 @@ router.get('/:id', getOne);
 router.put('/:id', updateRules, validate, update);
 router.patch('/:id/active', setActiveRules, validate, setActive);
 router.delete('/:id', remove);
+
+// Stats endpoints - load monitor first
+router.get('/:id/checks', query('limit').optional().isInt({ min: 1, max: 500 }).toInt().withMessage('Limit must be an integer between 1 and 500'), validate, loadMonitor, getChecks);
+router.get('/:id/incidents', loadMonitor, getIncidents);
+router.get('/:id/stats', loadMonitor, getStats);
 
 export default router;

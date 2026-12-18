@@ -422,3 +422,69 @@
   ![Fix request (continued)](screenshots/code0-5-review-2.png)
   ![Code0's summary of the applied fix](screenshots/code0-5-fix-summary.png)
   ![All 25 checker checks passing](screenshots/code0-5-tests.png)
+
+---
+
+## Activity 6: Stats, history and dashboard endpoints
+
+- **Prompt:**
+  > Add read-only endpoints for the frontend, without touching the models,
+  > services, jobs, auth or middleware: a monitor's checks (`?limit`, max 500),
+  > its incidents, its stats (uptime % for 24 h and 7 days, average response
+  > time, open incident) and a dashboard summary with uptime for every monitor.
+  > Use `Check.aggregate`, and match on `new mongoose.Types.ObjectId(id)`
+  > because `aggregate()` does not cast types. Compute the dashboard uptime
+  > with ONE grouped aggregation, not one query per monitor.
+
+- **What Code0 produced:**
+  `controllers/statsController.js`, `routes/dashboardRoutes.js`, three routes
+  in `monitorRoutes.js` and the dashboard mount in `app.js`. Ownership is
+  checked by a shared `loadMonitor` middleware, the aggregation casts the id
+  correctly, and the dashboard uses a single grouped aggregation. No
+  protected file was changed.
+
+- **What I verified and changed:**
+  - Code0's first rewrite of `monitorRoutes.js` broke existing routes (it
+    renamed `POST /` to `/create` and used an undefined `limitRules`); it
+    noticed and rewrote the file correctly. I checked with `git diff` that only
+    the new imports and routes were added.
+  - `app.js` showed every line as changed in Git, because Code0 rewrote the
+    file with different line endings. The actual change was the two lines
+    mounting `/api/dashboard`.
+  - **0% uptime shown as "no data".** In `getDashboard`,
+    `uptimeMap.get(id) || null` treats `0` as missing, so a monitor that was
+    down all day would show `null` instead of `0` — hiding exactly the monitor
+    in the worst state. The fix is `?? null`, which only replaces
+    `undefined`/`null`. Code0's monthly allowance ran out at this point (see
+    Challenge 5), so I made this one-character fix myself.
+  - I wrote `backend/scripts/testStats.js`, which inserts checks with known
+    timestamps and response times so every expected value is exact, and runs
+    27 checks against the API.
+
+- **Test results:**
+
+  ```
+  ✅ uptime24h = 75 (3 of 4 up) · uptime7d = 50 (3 of 6 up)
+  ✅ avgResponseTime24h = 250 · checks24h = 4 · openIncident is the open one
+  ✅ All-down monitor → uptime24h = 0 · no checks → nulls and 0
+  ✅ /checks: newest first, only the requested fields, ?limit=2 → 2
+  ✅ ?limit=0, 501, abc → 400
+  ✅ /incidents: newest first
+  ✅ Bob GET Alice's /stats, /checks, /incidents → 404 · invalid id → 404
+  ✅ Dashboard summary: total 4, up 1, down 1, paused 1, pending 1
+  ✅ B (all down) uptime24h = 0, not null · no-check monitors → null
+  All stats checks passed.
+  ```
+
+- **Outcome:**
+  All the data the frontend needs (chart points, incident history, uptime
+  figures and a dashboard summary), verified with exact numbers. The `||`
+  versus `??` bug is a good example of something that looks fine in a quick
+  manual test (most monitors aren't at 0%) and only shows up when you test
+  the edge case on purpose.
+
+- **Screenshots:**
+
+  ![Stats prompt](screenshots/code0-6-prompt.png)
+  ![Code0's summary](screenshots/code0-6-summary.png)
+  ![All 27 stats checks passing](screenshots/code0-6-tests.png)

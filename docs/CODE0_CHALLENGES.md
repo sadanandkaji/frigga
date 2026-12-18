@@ -199,6 +199,41 @@ showed the mistakes before they reached the code.
 
 ---
 
+## Challenge 5: Monthly tool allowance used up
+
+**What happened**
+While asking Code0 to fix the last bug in the stats endpoints, it replied:
+
+```
+Tool limit reached — this organisation has used its Code0 allowance. It
+refills each month; to keep going sooner, an admin can upgrade the plan in
+the Code0 dashboard under Settings > Plan & Billing.
+```
+
+**Cause**
+The free allowance was used up by the earlier work. Some turns were very
+expensive: for example, the run that recreated the models from memory used
+about 1.5M tokens, and several long chats were re-sent in full with every
+message.
+
+**Workaround**
+- The remaining fix was one character (`|| null` → `?? null`), so I made it
+  myself and confirmed it with `scripts/testStats.js` (all checks passed).
+- I raised a support request (reference **FRG-0076**, 18 Dec 2026) asking for
+  the allowance to be extended so I could keep using Code0 for the frontend,
+  and continued working in the meantime.
+
+**Lesson**
+Keep chats short and focused, start a new chat for each feature, and give
+precise instructions so the agent doesn't spend its budget reasoning in
+circles or rebuilding files that already exist. Small, well-understood fixes
+are often quicker to make by hand.
+
+![Code0 tool limit reached](screenshots/code0-challenge-5-limit.png)
+![Support request FRG-0076](screenshots/code0-challenge-5-support.png)
+
+---
+
 ## Overall
 
 Code0 was useful for design discussion and for generating the first version

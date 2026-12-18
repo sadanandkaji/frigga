@@ -5,6 +5,7 @@ import morgan from 'morgan';
 import errorHandler from './middleware/errorHandler.js';
 import authRoutes from './routes/authRoutes.js';
 import monitorRoutes from './routes/monitorRoutes.js';
+import dashboardRoutes from './routes/dashboardRoutes.js';
 
 const app = express();
 
@@ -23,6 +24,9 @@ app.use('/api/auth', authRoutes);
 
 // Monitor routes
 app.use('/api/monitors', monitorRoutes);
+
+// Dashboard routes
+app.use('/api/dashboard', dashboardRoutes);
 
 // 404 handler for unmatched routes
 app.use((_req, res) => {
