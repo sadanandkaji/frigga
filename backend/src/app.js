@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import cors from 'cors';
 import morgan from 'morgan';
 import errorHandler from './middleware/errorHandler.js';
+import authRoutes from './routes/authRoutes.js';
 
 const app = express();
 
@@ -15,6 +16,9 @@ app.use(morgan('combined'));
 app.get('/api/health', (_req, res) => {
   res.status(200).json({ status: 'ok' });
 });
+
+// Auth routes
+app.use('/api/auth', authRoutes);
 
 // 404 handler for unmatched routes
 app.use((_req, res) => {

@@ -146,7 +146,7 @@
 
 ---
 
-## Activity 3: Authentication (register, login, JWT) *(in progress)*
+## Activity 3: Authentication (register, login, JWT)
 
 - **Prompt:**
   > Read docs/PLAN.md, docs/CODE0_LOG.md and every file in backend/src first.
@@ -192,15 +192,47 @@
 
   I sent these back to Code0 with a list of exact fixes.
 
-- **Fixes and test results:** *(to fill in after the fix and manual tests)*
-  - [ ] Routes call `validate` and the controllers
-  - [ ] `error.path`, `normalizeEmail()`, controller validation removed
-  - [ ] `node scripts/verifyModels.js` still all ✅
-  - [ ] Register → 201, same again → 409, weak password → 400
-  - [ ] Login correct → 200, wrong password → 401, unknown email → 401
-  - [ ] `GET /me` with token → 200, without token → 401
+- **Fixes and test results:**
+  Code0 applied all five fixes. While doing so it first over-simplified
+  `errorHandler.js` and dropped the 400 / 409 / 404 branches, then noticed and
+  restored them itself. I checked the final files: routes now use
+  `registerRules, validate, register` (and the same for login), `error.path`,
+  `normalizeEmail()`, no duplicated validation, and the stack is only logged
+  for 500 errors. The models were still untouched, and
+  `node scripts/verifyModels.js` still passed.
 
-- **Outcome:** *(to fill in)*
+  `node --check` couldn't show whether the endpoints behave correctly, so I
+  wrote `backend/scripts/testAuth.js`, which sends real requests to the
+  running API:
+
+  ```
+  ✅ Register new user: got 201 (token, no password in user)
+  ✅ Register duplicate: got 409
+  ✅ Register with weak password: got 400 (details name the password field)
+  ✅ Login with correct password: got 200
+  ✅ Login with wrong password: got 401
+  ✅ Login with unknown email: got 401 (same message as wrong password)
+  ✅ GET /me with token: got 200 (no password in response)
+  ✅ GET /me without token: got 401
+  ✅ GET /me with invalid token: got 401
+  ```
+
+  The first test run failed with 404s and a dropped connection. The code was
+  correct; another process on my machine was answering on port 3000. I moved
+  the API to port 5000 (`.env` and `.env.example`), and all checks passed.
+
+  Known behaviour: `normalizeEmail()` also removes dots from Gmail addresses
+  (`a.b@gmail.com` is stored as `ab@gmail.com`). Login still works because both
+  register and login normalise the same way. The validation messages are the
+  default `"Invalid value"`; I plan to add clearer messages for the frontend.
+
+- **Outcome:**
+  Working JWT authentication (register, login, `/me`) with validation,
+  consistent error responses (400 / 401 / 404 / 409, no stack traces) and
+  passwords never returned. Code0 wrote most of the code, but the critical
+  bug (routes never reaching the controllers) was hidden behind a summary
+  that said everything was done. Only reading the files and testing real
+  requests showed it.
 
 - **Screenshots:**
 
@@ -208,3 +240,6 @@
   ![authRoutes.js: /register ends in next(), controller never called](screenshots/code0-3-routes-before-1.png)
   ![authRoutes.js: /login also ends in next(); only /me uses a controller](screenshots/code0-3-routes-before-2.png)
   ![Code0's summary claiming the routes were done](screenshots/code0-3-summary.png)
+  ![My fix request sent to Code0](screenshots/code0-3-review.png)
+  ![Code0's summary of the fixes](screenshots/code0-3-fix-summary.png)
+  ![Auth test script: all 9 checks passing](screenshots/code0-3-tests.png)
