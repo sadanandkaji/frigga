@@ -4,6 +4,7 @@ import cors from 'cors';
 import morgan from 'morgan';
 import errorHandler from './middleware/errorHandler.js';
 import authRoutes from './routes/authRoutes.js';
+import monitorRoutes from './routes/monitorRoutes.js';
 
 const app = express();
 
@@ -19,6 +20,9 @@ app.get('/api/health', (_req, res) => {
 
 // Auth routes
 app.use('/api/auth', authRoutes);
+
+// Monitor routes
+app.use('/api/monitors', monitorRoutes);
 
 // 404 handler for unmatched routes
 app.use((_req, res) => {

@@ -243,3 +243,88 @@
   ![My fix request sent to Code0](screenshots/code0-3-review.png)
   ![Code0's summary of the fixes](screenshots/code0-3-fix-summary.png)
   ![Auth test script: all 9 checks passing](screenshots/code0-3-tests.png)
+
+---
+
+## Activity 4: Monitor CRUD (create, list, edit, pause, delete)
+
+- **Prompt:**
+  > Read docs/PLAN.md, docs/CODE0_LOG.md and every file in backend/src first.
+  > Do NOT edit the models, server.js, config/db.js or any auth file. Implement
+  > monitor CRUD: every route requires auth and a user can only see or change
+  > their own monitors (`{ _id, user }` in every query). Create only from
+  > `name`, `url`, `interval` (never `user`, `isActive`, `lastStatus` or
+  > `lastCheckedAt` from the body); a URL change resets the status to pending;
+  > delete also removes the monitor's checks and incidents. Validation with
+  > clear messages (http/https URL, interval 60–86400, name 1–100).
+
+  The "only take these fields from the body" rule was deliberate: it blocks
+  **mass assignment**, where a client sends `"user": "<someone else's id>"` to
+  attach a monitor to another account.
+
+- **What Code0 produced:**
+  `controllers/monitorController.js`, `routes/monitorRoutes.js`, and two lines
+  in `app.js` mounting the routes at `/api/monitors`. This time it planned
+  first, waited for approval, and checked with `git diff` showed no changes to
+  any protected file.
+
+- **What I verified and changed:**
+  - Read both files: every query is scoped with `{ _id, user }`, create/update
+    whitelist the fields, delete cascades, and every rule has a message.
+  - **Code0 found a bug in its own reasoning but didn't fix it.** It spent
+    about two minutes reasoning that `optional({ checkFalsy: true })` in the
+    update rules was wrong (it skips validation for `""` and `0`), decided to
+    switch to `.optional()`, and then finished without changing the file. Its
+    summary still listed `checkFalsy`. I only noticed by comparing the summary
+    with the file.
+  - I wrote `backend/scripts/testMonitors.js`, which registers two users
+    (Alice and Bob) and checks 29 rules against the running API, including
+    cascade delete (it inserts a check and an incident directly, then
+    confirms they're gone after deleting the monitor).
+  - My first version of the test **passed** despite the bug, because the
+    Mongoose model rejected `""` and `0` as a fallback, so the status code and
+    field were still right. I made the test check *which layer* rejected the
+    request (the route's message vs the model's), and it then failed as
+    expected:
+
+    ```
+    ❌ PUT with empty name → got 400: "Path `name` is required."
+    ❌ PUT with interval 0 → got 400: "Path `interval` (0) is less than minimum allowed value (60)."
+    ```
+
+  - I asked Code0 to replace `checkFalsy` with plain `.optional()`. It changed
+    exactly those three lines and nothing else.
+
+- **Test results after the fix:**
+
+  ```
+  ✅ List without token → 401
+  ✅ Create valid monitor → 201
+  ✅ Owner comes from the token, not the body
+  ✅ lastStatus / isActive from body ignored
+  ✅ ftp:// URL, URL without protocol, interval 10, blank name → 400
+  ✅ Bob sees none of Alice's monitors
+  ✅ Bob GET / PUT / PATCH / DELETE Alice's monitor → 404, monitor unchanged
+  ✅ Invalid id → 404
+  ✅ PUT with no fields → 400
+  ✅ PUT with empty name → 400 "Name must be between 1 and 100 characters"
+  ✅ PUT with interval 0 → 400 "Interval must be an integer between 60 and 86400 seconds"
+  ✅ Changing URL resets status to pending
+  ✅ Pause / resume work, isActive "maybe" → 400
+  ✅ Delete → 204, then 404, and its checks and incidents are deleted
+  All monitor checks passed.
+  ```
+
+- **Outcome:**
+  A secure monitor API with per-user ownership, mass-assignment protection,
+  validation and cascade delete, all verified against the running server. The
+  main lesson: a test that only checks status codes can pass while one layer
+  of validation is broken, because another layer is covering for it.
+
+- **Screenshots:**
+
+  ![Prompt with ownership and mass-assignment rules](screenshots/code0-4-prompt.png)
+  ![Code0's summary, still listing checkFalsy](screenshots/code0-4-summary.png)
+  ![My fix request to Code0 and its 3-line change](screenshots/code0-4-review.png)
+  ![Code0's confirmation of the fix](screenshots/code0-4-fix-summary.png)
+  ![All monitor checks passing](screenshots/code0-4-tests.png)
