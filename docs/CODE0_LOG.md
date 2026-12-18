@@ -328,3 +328,97 @@
   ![My fix request to Code0 and its 3-line change](screenshots/code0-4-review.png)
   ![Code0's confirmation of the fix](screenshots/code0-4-fix-summary.png)
   ![All monitor checks passing](screenshots/code0-4-tests.png)
+
+---
+
+## Activity 5: Background checker and automatic incidents
+
+- **Prompt:**
+  > Implement the background checker without touching the models, app.js,
+  > auth or monitor files (server.js: only the scheduler import and one call):
+  > `services/checker.js` (`checkUrl` with timeout, redirects, status 200–399
+  > = up, clear error names for timeout / DNS / connection refused, never
+  > throws), `services/incidentService.js` (`recordResult` saves a Check,
+  > opens an incident when down — relying on the partial unique index —
+  > resolves it with a duration on recovery, updates the monitor; plus
+  > `isDue`), and `jobs/scheduler.js` (`runDueChecks` in batches of 10 with an
+  > `isRunning` guard, `startScheduler` / `stopScheduler` with node-cron).
+
+- **What Code0 produced:**
+  All three files plus the two allowed lines in `server.js`. No protected file
+  was changed. The core logic was right: error mapping, one open incident per
+  monitor through the partial unique index, recovery with `resolvedAt` and
+  `durationMs`, the `isRunning` guard and batching with `Promise.allSettled`.
+
+- **What I verified and changed:**
+  Reading the code, I found four problems:
+  1. **A database hiccup could crash the whole server.** `runDueChecks()` was
+     called without `.catch()` at start-up and in the cron callback. If
+     `Monitor.find()` failed, the unhandled promise rejection would make Node 22
+     exit, taking the API down with it.
+  2. **60-second monitors were only checked every 2 minutes.**
+     `lastCheckedAt` is saved when a check *finishes* (about 1 s after the cron
+     tick), so on the next tick only ~59 s had passed and `isDue` said "not yet".
+  3. **`stopScheduler()` was empty**: the cron task was never stored.
+  4. **`return` inside `finally`** in `checker.js` (`no-unsafe-finally`), which
+     silently swallows errors.
+
+  To test this properly I wrote `backend/scripts/testChecker.js`. It starts a
+  small fake website on my machine (200, 500, slow, redirect, and a page I can
+  switch between up and down) and runs 25 checks against `checkUrl`, the full
+  incident lifecycle, `isDue` and `runDueChecks`. Before the fix, 24 passed and
+  bug 2 failed:
+
+  ```
+  ❌ 60 s monitor finished 59 s ago → due on the next minute tick
+  ```
+
+  Getting the fix applied took three attempts:
+  - My first fix request made Code0 reason for a long time and end the turn
+    **without editing anything** (see Challenge 4).
+  - Its reasoning also showed a plan that would have made things worse: moving
+    `const startTime` inside the `try` (so every failed check would throw a
+    `ReferenceError`), and removing `finally { isRunning = false }`, which
+    would leave the scheduler stuck forever after one error. It treated
+    "finally also runs on error" as a bug, when resetting on error is exactly
+    what's needed.
+  - I sent a precise request in a new chat explaining both mistakes and giving
+    the exact code. Code0's first edit corrupted the catch block (a stray
+    `} }`), but it noticed and rewrote the file correctly.
+
+  I then checked all three files by hand (fixes applied, `runDueChecks` kept its
+  `finally`, no protected files changed) and re-ran the test.
+
+- **Test results after the fix:**
+
+  ```
+  ✅ 200 site → up · 500 site → down · redirect followed → up
+  ✅ Slow site → "Timeout" (~300 ms) · unknown domain → "DNS lookup failed"
+  ✅ Closed port → "Connection refused"
+  ✅ 3 failed checks → 3 Check records, exactly 1 open incident ("HTTP 503")
+  ✅ Recovery → incident resolved with a duration, monitor marked up
+  ✅ Staying up opens no new incident · going down again opens a second one
+  ✅ isDue: never checked / 10 s / 61 s / 10 min cases
+  ✅ 60 s monitor finished 59 s ago → due on the next minute tick
+  ✅ runDueChecks: due monitor checked, paused and recently checked skipped
+  All checker checks passed.
+  ```
+
+- **Outcome:**
+  Automatic monitoring that checks each site on its own interval, records
+  every result, and opens and closes incidents without duplicates. The two
+  serious bugs (a server crash on a database error and half-speed checking)
+  would never have shown up in a syntax check or a quick manual test; they
+  came from reading the code and testing the timing on purpose.
+
+- **Screenshots:**
+
+  ![Checker prompt](screenshots/code0-5-prompt.png)
+  ![Code0's summary (part 1)](screenshots/code0-5-summary-1.png)
+  ![Code0's summary (part 2)](screenshots/code0-5-summary-2.png)
+  ![Test before the fix: 24 passed, timing bug failed](screenshots/code0-5-tests-before.png)
+  ![First fix request: Code0 thought and made no changes](screenshots/code0-5-no-change.png)
+  ![Precise fix request with the exact code](screenshots/code0-5-review.png)
+  ![Fix request (continued)](screenshots/code0-5-review-2.png)
+  ![Code0's summary of the applied fix](screenshots/code0-5-fix-summary.png)
+  ![All 25 checker checks passing](screenshots/code0-5-tests.png)

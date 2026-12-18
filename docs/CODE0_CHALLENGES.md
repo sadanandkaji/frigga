@@ -163,6 +163,42 @@ missing. A syntax check is not enough: my own verification script caught what
 
 ---
 
+## Challenge 4: Long reasoning with no edits, and a plan that would have broken the code
+
+**What happened**
+While fixing the checker, I sent Code0 a list of four fixes. It reasoned for
+about 37 seconds, the reasoning was cut off mid-sentence, and the turn ended
+with **no edits at all**: no "Edited" or "Ran" steps, only "Thought for 37s".
+The chat was already very long (the previous turn alone used 361k tokens).
+
+The partial reasoning also showed a plan that would have introduced new bugs:
+- moving `const startTime = Date.now()` inside the `try`, while still using it
+  in the `catch`, so every failed check would throw a `ReferenceError`;
+- removing `finally { isRunning = false }` because "finally also runs on
+  error", which would have left the scheduler stuck after a single error.
+
+**Cause**
+- Very long chat context with the free "Auto" model, so the turn ran out of
+  room while still reasoning.
+- My request described *what* to fix but left the *how* open, and the model
+  went round in circles on the `isRunning` logic.
+
+**Workaround**
+- Started a new chat and told Code0 to read only the three relevant files.
+- Explained both mistakes in its plan and gave the exact code to apply.
+- Code0 applied it (after correcting a corrupted edit of its own), and I
+  verified the files by hand and with `scripts/testChecker.js`.
+
+**Lesson**
+When an agent struggles with a small, well-understood change, give it the
+exact code rather than another description, and start a fresh chat once the
+context gets very long. Reading the agent's reasoning is useful too: here it
+showed the mistakes before they reached the code.
+
+![Code0 thought for 37 s and made no changes](screenshots/code0-5-no-change.png)
+
+---
+
 ## Overall
 
 Code0 was useful for design discussion and for generating the first version
