@@ -286,6 +286,35 @@ body {
   text-align: left;
 }
 
+/* Modal / Form overlay */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+  z-index: 20;
+}
+
+.modal {
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  padding: 2rem;
+  max-width: 480px;
+  width: 90%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+}
+
+.modal h2 {
+  margin: 0 0 1rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
 /* Dashboard */
 .dashboard {
   padding: 2rem;

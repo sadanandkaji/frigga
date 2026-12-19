@@ -557,3 +557,99 @@
   ![Fix prompt](screenshots/code0-7-fix-prompt.png)
   ![Code0's summary after the fix](screenshots/code0-7-fix-summary.png)
   ![Dashboard after registering](screenshots/code0-7-browser.png)
+
+---
+
+## Activity 8: Dashboard (summary, monitor cards, add/edit/pause/delete)
+
+- **What I asked Code0 to do:**
+  Replace the placeholder Dashboard with the real page: an API module for the
+  monitor endpoints, a summary row (total/up/down/paused/pending), one card per
+  monitor (status badge, URL, readable interval, 24h uptime, last checked,
+  Edit/Pause/Delete), a shared Add/Edit form with the same validation rules as
+  the backend, loading/error/empty states, and a 30-second auto-refresh.
+
+- **How Code0 helped:**
+  It read the backend routes and controllers first, so the API calls, the
+  response shape (`{ summary, monitors }`) and the validation rules matched
+  the backend. It produced the page, the form and the styles in one run, and
+  made the form initialise from `initialData` on mount instead of syncing it
+  in an effect, which satisfied the React 19 lint rules.
+
+- **What I verified independently:**
+  - Checked every API call against `monitorRoutes.js` and the controllers
+    (methods, paths, `{ isActive }` body, 204 on delete).
+  - Confirmed `uptime24h === null` is what decides "No data yet", so a
+    monitor at 0% shows **0%**, matching the `?? null` fix in the backend
+    (visible in the browser for the monitor that is down).
+  - **Bug found in review: one error hid the whole dashboard.** The page had
+    `if (error) return <error box>`, which ran even when data was already
+    loaded, so a failed 30-second refresh or a failed Pause/Delete replaced
+    all monitors with an error box. Fixed: the full-page error + Retry is
+    shown only when there is no data yet; otherwise the error appears as a
+    banner with a Dismiss button above the summary row.
+  - Smaller fixes: the badge text had no colour (dark text on green/red in
+    light mode), the `field-hint` class had no CSS, and the form's state
+    setter was named `setInterval`, hiding the browser's own `setInterval`.
+  - Code0 turned off one lint rule with
+    `// eslint-disable-next-line react-hooks/set-state-in-effect`. I kept it:
+    the state updates happen after an `await` in the data load, not
+    synchronously in the effect, so the warning doesn't point to a real
+    problem here.
+  - Getting the fixes in took three runs (see Challenges 4 and 7): one run
+    reasoned for its whole reply and changed nothing, one made the fixes but
+    discarded the uncommitted CSS with `git checkout`, and a final tightly
+    scoped run restored the missing modal styles in 27 seconds. After each
+    run I checked that every `className` used in the JSX has a CSS rule;
+    that check is what found the lost modal styles.
+
+- **Test results (browser):**
+
+  ```
+  ✅ Summary row matches the cards: 3 total, 2 up, 1 down, 0 paused, 0 pending
+  ✅ https://example.com → up, uptime 100%
+  ✅ Non-existent domain → down, uptime 0% (not "No data yet")
+  ✅ Interval shown as "every 1 min"; last checked "Just now" / "1 min ago"
+  ✅ Edit opens as an overlay, pre-filled with the monitor's values
+  ✅ URL "example.com" (no https://) is rejected before anything is sent
+  ✅ Pause → grey "Paused" badge and Resume button; Resume → back to checking
+  ✅ Delete asks for confirmation first; Cancel keeps the monitor, OK removes it
+  ✅ Backend stopped → red banner with Dismiss above the summary; cards stay visible
+  ✅ npm run lint and npm run build pass
+  ```
+
+  Found while testing: with the backend stopped, the banner said
+  "Request failed" instead of "Cannot reach the server. Is the backend
+  running?". In development the Vite proxy answers on the backend's behalf
+  with an error response, so `getErrorMessage` sees `error.response` and never
+  reaches its "cannot reach the server" branch. Our Express error handler
+  always returns JSON with an `error` field, so a response without one means
+  the request never got to our backend.
+
+  Note on the URL check: the input is `type="url"`, so the browser's own
+  validation ("Please enter a URL.") blocks the submit before the form's
+  JavaScript check runs. The request is still never sent, and the backend
+  validates the URL again in any case, but the custom message
+  ("URL must start with http:// or https://") is only reached for values the
+  browser accepts, such as `ftp://...`.
+
+- **Outcome:**
+  A working dashboard on real data from the checker. The two bugs that
+  mattered (the error hiding all monitors, and the lost modal styles) both
+  passed lint and build; they were found only by reading the code and by
+  checking the CSS against the JSX.
+
+- **Screenshots:**
+
+  ![Dashboard prompt (part 1)](screenshots/code0-8-prompt.png)
+  ![Dashboard prompt (part 2)](screenshots/code0-8-prompt-2.png)
+  ![Code0's summary](screenshots/code0-8-summary.png)
+  ![Code0's summary (continued)](screenshots/code0-8-summary-2.png)
+  ![Fix prompt](screenshots/code0-8-fix-prompt.png)
+  ![Fix summary](screenshots/code0-8-fix-summary.png)
+  ![Dashboard with an up and a down monitor](screenshots/code0-8-browser-dashboard.png)
+  ![Edit form as an overlay](screenshots/code0-8-browser-edit.png)
+  ![Invalid URL blocked](screenshots/code0-8-browser-url-check.png)
+  ![Paused monitor](screenshots/code0-8-browser-paused.png)
+  ![Delete confirmation](screenshots/code0-8-browser-delete-confirm.png)
+  ![Error banner with the backend stopped](screenshots/code0-8-browser-error-banner.png)

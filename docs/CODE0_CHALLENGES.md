@@ -301,8 +301,18 @@ summary only reported the three requested edits.
 - The last line of two files now had Windows line endings.
 
 **Workaround**
-Restored the missing modal rules from the earlier version Code0 had written,
-and checked the files again before committing.
+- Committed the working state first, so another `git checkout` could only go
+  back to that commit.
+- Started a new chat with a tightly scoped prompt: edit only `index.css`, no
+  git commands, no `echo`, no whole-file rewrite, and the exact CSS block to
+  insert (the rules Code0 itself had written in the previous step, plus a
+  `z-index` so the overlay sits above the sticky top bar). This time it took
+  27 seconds and 51k tokens, and I confirmed that only `index.css` changed and
+  every `className` used in the JSX now has a CSS rule.
+
+![Scoped restore prompt](screenshots/code0-8-modal-prompt.png)
+![Scoped restore prompt (part 2)](screenshots/code0-8-modal-prompt-2.png)
+![Restore done in 27 s](screenshots/code0-8-modal-summary.png)
 
 **Lesson**
 Commit (or at least stage) working code before asking an agent for more
