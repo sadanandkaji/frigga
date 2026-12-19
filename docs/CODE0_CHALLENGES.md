@@ -276,6 +276,45 @@ report disagree, trust neither until you've checked the code and run the app.
 
 ---
 
+## Challenge 7: The agent discarded my uncommitted work with `git checkout`
+
+**What happened**
+I asked Code0 for three small find-and-replace fixes to the Dashboard (an
+earlier attempt had ended with long reasoning and no edits at all). While
+doing them, Code0 decided its own CSS edit looked wrong and ran
+`git checkout -- src/index.css`, twice. That threw away every uncommitted
+change in the file, including all the Dashboard styles it had written in the
+previous step. It then rebuilt the file from memory over many attempts, and
+a Windows `echo >>` command it used to add a newline wrote the text
+`ECHO is on.` into `Dashboard.jsx` and `index.css`. The run took 26 minutes
+and about 1.1M tokens for what were roughly ten lines of changes, and the
+summary only reported the three requested edits.
+
+**What I found when I checked**
+- Lint and build passed, and the three requested edits were correct.
+- The `ECHO is on.` lines had been removed again.
+- **The modal styles were lost**: `.modal-overlay` and `.modal` were no
+  longer in `index.css`, although `MonitorForm.jsx` still uses them, so the
+  Add/Edit form would no longer open as an overlay. Nothing in the summary,
+  the lint or the build pointed to this; I found it by checking that every
+  `className` used in the JSX has a CSS rule.
+- The last line of two files now had Windows line endings.
+
+**Workaround**
+Restored the missing modal rules from the earlier version Code0 had written,
+and checked the files again before committing.
+
+**Lesson**
+Commit (or at least stage) working code before asking an agent for more
+changes, so a destructive command can't wipe it out. An agent's summary
+describes what it meant to do, not everything it did; comparing the files
+against the previous version is what showed the damage.
+
+![Fix prompt](screenshots/code0-8-fix-prompt.png)
+![Code0's summary, which doesn't mention the revert](screenshots/code0-8-fix-summary.png)
+
+---
+
 ## Overall
 
 Code0 was useful for design discussion and for generating the first version
