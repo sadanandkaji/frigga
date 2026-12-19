@@ -653,3 +653,83 @@
   ![Paused monitor](screenshots/code0-8-browser-paused.png)
   ![Delete confirmation](screenshots/code0-8-browser-delete-confirm.png)
   ![Error banner with the backend stopped](screenshots/code0-8-browser-error-banner.png)
+
+---
+
+## Activity 9: Monitor detail page (response-time chart, stats, incidents)
+
+- **What I asked Code0 to do:**
+  Add a detail page at `/monitors/:id` with the monitor's status, four stats
+  cards (uptime 24h/7d, average response time, checks in 24h), a red banner
+  for an open incident, a Recharts response-time chart with failed checks as
+  red dots, and an incidents table. In the same run: fix `getErrorMessage`
+  (the "Request failed" issue found in Activity 8) and the oversized form hint.
+
+- **How Code0 helped:**
+  It read the stats/checks/incidents controllers and matched the response
+  shapes, added the four API functions, loaded everything with `Promise.all`,
+  and applied the `getErrorMessage` and `.field-hint` fixes exactly as asked.
+
+- **What I verified independently:**
+  Lint and build passed after the first run, but reading the code showed the
+  page would not work properly:
+  - **The chart would be invisible.** `<ResponsiveContainer>` had no height
+    (the `height` on `LineChart` is ignored inside it), and a new CSS rule
+    `.recharts-wrapper { font-size: 0 !important; }` hid all axis labels.
+  - **Red dots for failed checks would never appear.** `<Scatter>` only
+    renders inside a `ScatterChart`/`ComposedChart`, not a `LineChart`.
+    Replaced with a custom `dot` function on the `<Line>` that draws a red
+    circle only where `isUp` is false.
+  - **A stale closure brought back the Activity 8 bug.** The effect has `[]`
+    dependencies, so the `fetchData` inside `setInterval` always saw
+    `loaded = false`, and a failed refresh would replace the page with the
+    full-page error. Fixed with a `useRef` (`loadedRef.current`), which the
+    interval callback reads at call time.
+  - The back link pointed to `/dashboard`, a route that doesn't exist (it only
+    worked through the catch-all redirect); the "Resolved" column showed the
+    status instead of the resolved time; the incidents table had no styles.
+  - The run's summary said `monitors.js` "already had all required
+    functions", but the diff shows it added them (+22 lines). Another case
+    where the summary and the actual change didn't match.
+  - The fix run used only small find-and-replace edits, as the prompt
+    required, and changed only the two files named.
+  - Lint now reports one warning (`useEffect` missing the `fetchData`
+    dependency). It is intentional: the effect should run once on mount and
+    create a single interval; the ref handles the value that changes.
+
+- **Test results (browser):**
+
+  ```
+  ✅ example.com: 100% uptime 24h/7d, avg 788 ms, 10 checks, green chart with time axis
+  ✅ Non-existent domain: "Down since … — DNS lookup failed" banner, 0% uptime, red dot on the chart
+  ✅ Changed its URL to example.com: banner gone, badge up, uptime 25% (1 of 4 checks up),
+     earlier checks still shown as red dots, incident resolved after 3 min
+  ✅ /monitors/123 (invalid id) → error box with "← Back to dashboard"
+  ✅ Back link returns to the dashboard
+  ✅ npm run lint (0 errors) and npm run build pass
+  ```
+
+  Notes: for an invalid id the message is the generic "Not found" from the
+  backend's CastError handling; a valid id that belongs to another user gives
+  "Monitor not found". The chart's x-axis is categorical, so a gap in checks
+  (for example while the backend was stopped, 20:49 → 22:21) is drawn with the
+  same spacing as one minute.
+
+- **Outcome:**
+  The last frontend piece works end to end: a monitor going down opens an
+  incident that shows on the detail page, and fixing the URL resolves it with
+  the right duration. The two most important bugs (an invisible chart and the
+  stale closure) passed lint and build and were found by reading the code.
+
+- **Screenshots:**
+
+  ![Detail page prompt (part 1)](screenshots/code0-9-prompt.png)
+  ![Detail page prompt (part 2)](screenshots/code0-9-prompt-2.png)
+  ![Code0's summary](screenshots/code0-9-summary.png)
+  ![Code0's summary (continued)](screenshots/code0-9-summary-2.png)
+  ![Fix prompt](screenshots/code0-9-fix-prompt.png)
+  ![Fix summary](screenshots/code0-9-fix-summary.png)
+  ![Healthy monitor with chart](screenshots/code0-9-browser-up.png)
+  ![Down monitor with open incident](screenshots/code0-9-browser-down.png)
+  ![Incident resolved after fixing the URL](screenshots/code0-9-browser-resolved.png)
+  ![Invalid id](screenshots/code0-9-browser-not-found.png)

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getMonitor, getStats, getChecks, getIncidents } from '../api/monitors'
 import { getErrorMessage } from '../api/client'
@@ -10,7 +10,6 @@ import {
   Tooltip,
   CartesianGrid,
   ResponsiveContainer,
-  Scatter,
 } from 'recharts'
 
 const formatDateTime = (isoString) => {
@@ -55,11 +54,12 @@ export default function MonitorDetail() {
   const [error, setError] = useState(null)
   const [bannerError, setBannerError] = useState(null)
   const [loaded, setLoaded] = useState(false)
+  const loadedRef = useRef(false);
 
   const fetchData = async () => {
     try {
       setLoading(true)
-      if (loaded) {
+      if (loadedRef.current) {
         setBannerError(null)
       } else {
         setError(null)
@@ -77,12 +77,13 @@ export default function MonitorDetail() {
       setChecks(checksRes.checks)
       setIncidents(incidentsRes.incidents)
       setLoaded(true)
+      loadedRef.current = true
       setLoading(false)
     } catch (err) {
       const errMsg = getErrorMessage(err)
       if (errMsg === 'Monitor not found') {
         setError('Monitor not found')
-      } else if (!loaded) {
+      } else if (!loadedRef.current) {
         setError(errMsg)
       } else {
         setBannerError(errMsg)
@@ -112,7 +113,7 @@ export default function MonitorDetail() {
       <div className="dashboard">
         <h1>Monitor Detail</h1>
         <div className="error-box">{error}</div>
-        <Link to="/dashboard" className="btn btn-primary">
+        <Link to="/" className="btn btn-primary">
           ← Back to dashboard
         </Link>
       </div>
@@ -145,12 +146,11 @@ export default function MonitorDetail() {
       responseTimeMs: c.responseTimeMs,
       isUp: c.isUp,
     }))
-  const failedChecks = chartData.filter((c) => !c.isUp)
 
   return (
     <div className="dashboard">
       <div className="dashboard-header">
-        <Link to="/dashboard" className="btn btn-ghost">
+        <Link to="/" className="btn btn-ghost">
           ← Back to dashboard
         </Link>
         <h1>Monitor Detail</h1>
@@ -225,16 +225,13 @@ export default function MonitorDetail() {
         {checks.length === 0 ? (
           <p>No checks yet</p>
         ) : (
-          <ResponsiveContainer>
-            <LineChart width="100%" height="300">
+          <ResponsiveContainer width="100%" height={300}>
+            <LineChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="time" />
               <YAxis domain={[0, 'dataMax']} />
               <Tooltip />
-              <Line type="monotone" dataKey="responseTimeMs" stroke="#16a34a" dot={false} />
-              {failedChecks.length > 0 && (
-                <Scatter data={failedChecks} x="time" y="responseTimeMs" fill="#dc2626" stroke="#dc2626" />
-              )}
+              <Line type="monotone" dataKey="responseTimeMs" stroke="#16a34a" dot={(props) => props.payload.isUp ? null : <circle key={props.key} cx={props.cx} cy={props.cy} r={4} fill="#dc2626" />} />
             </LineChart>
           </ResponsiveContainer>
         )}
@@ -258,7 +255,7 @@ export default function MonitorDetail() {
               {incidents.map((incident, index) => (
                 <tr key={index}>
                   <td>{formatDateTime(incident.startedAt)}</td>
-                  <td>{incident.status === 'open' ? 'Ongoing' : 'Resolved'}</td>
+                  <td>{incident.resolvedAt ? formatDateTime(incident.resolvedAt) : 'Ongoing'}</td>
                   <td>{formatDuration(incident.durationMs)}</td>
                   <td>{incident.reason || 'No reason'}</td>
                 </tr>

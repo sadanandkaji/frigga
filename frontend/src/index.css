@@ -299,13 +299,21 @@ body {
   color: var(--text-h);
 }
 
-/* Scatter dot styling for failed checks */
-.recharts-rectangle {
-  stroke-width: 1;
+.incidents-table table {
+  width: 100%;
+  border-collapse: collapse;
 }
 
-.recharts-wrapper {
-  font-size: 0 !important;
+.incidents-table th,
+.incidents-table td {
+  padding: 0.5rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.875rem;
+}
+
+.incidents-table th {
+  color: var(--text-muted);
 }
 
 /* Auth card */
