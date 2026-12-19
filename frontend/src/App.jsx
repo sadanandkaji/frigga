@@ -4,6 +4,7 @@ import { Layout } from './components/Layout'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
+import MonitorDetail from './pages/MonitorDetail'
 
 function App() {
   return (
@@ -26,6 +27,7 @@ function App() {
       />
       <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
         <Route path="/" element={<Dashboard />} />
+        <Route path='/monitors/:id' element={<MonitorDetail />} />
       </Route>
       <Route path='*' element={<Navigate to='/' replace />} />
     </Routes>

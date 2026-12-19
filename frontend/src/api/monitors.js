@@ -23,3 +23,25 @@ export const setMonitorActive = async (id, isActive) => {
 export const deleteMonitor = async (id) => {
   await client.delete(`/monitors/${id}`)
 }
+
+export const getMonitor = async (id) => {
+  const res = await client.get(`/monitors/${id}`)
+  return res.data
+}
+
+export const getStats = async (id) => {
+  const res = await client.get(`/monitors/${id}/stats`)
+  return res.data
+}
+
+export const getChecks = async (id, limit = 100) => {
+  const res = await client.get(`/monitors/${id}/checks`, {
+    params: { limit }
+  })
+  return res.data
+}
+
+export const getIncidents = async (id) => {
+  const res = await client.get(`/monitors/${id}/incidents`)
+  return res.data
+}

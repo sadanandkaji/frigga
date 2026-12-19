@@ -38,14 +38,15 @@ export const setUnauthorizedHandler = (handler) => {
 
 export const getErrorMessage = (error) => {
   if (error.response) {
-    const data = error.response.data
+    const data = error.response.data || {}
     if (Array.isArray(data.details)) {
       return data.details.map((d) => d.message).filter(Boolean).join('. ')
     }
-    if (data && data.error) {
+    if (data.error) {
       return data.error
     }
-    return 'Request failed'
+    // No error field and no details array (e.g., Vite proxy answering when backend is down)
+    return 'Cannot reach the server. Is the backend running?'
   }
   return 'Cannot reach the server. Is the backend running?'
 }

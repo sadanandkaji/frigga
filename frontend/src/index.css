@@ -218,6 +218,96 @@ body {
   margin-top: 1rem;
 }
 
+/* Modal form - field-hint wins over .dashboard p */
+.modal .field-hint {
+  font-size: 0.8rem;
+}
+
+/* Monitor Detail page */
+.detail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.detail-header h1 {
+  font-size: 2rem;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.detail-header .btn-ghost {
+  margin-right: 0;
+}
+
+.monitor-info {
+  margin-top: 0.5rem;
+}
+
+.monitor-name {
+  font-size: 1.5rem;
+  font-weight: 500;
+  color: var(--text-h);
+}
+
+.monitor-url {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  word-break: break-all;
+}
+
+.status-badge {
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+.stats-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.stat-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 1rem;
+  text-align: center;
+}
+
+.stat-label {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  margin-bottom: 0.25rem;
+}
+
+.stat-value {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.response-time-chart h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+/* Scatter dot styling for failed checks */
+.recharts-rectangle {
+  stroke-width: 1;
+}
+
+.recharts-wrapper {
+  font-size: 0 !important;
+}
+
 /* Auth card */
 .auth-page {
   min-height: 100vh;
