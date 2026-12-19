@@ -488,3 +488,72 @@
   ![Stats prompt](screenshots/code0-6-prompt.png)
   ![Code0's summary](screenshots/code0-6-summary.png)
   ![All 27 stats checks passing](screenshots/code0-6-tests.png)
+
+---
+
+## Activity 7: Frontend foundation (routing, auth context, login/register)
+
+- **What I asked Code0 to do:**
+  Set up the React frontend: an axios client with the JWT in localStorage and
+  a global 401 handler, an `AuthContext` (login, register, logout, restore the
+  session from `/auth/me`), protected and public-only routes, a layout with a
+  top bar, and the Login, Register and placeholder Dashboard pages.
+
+- **How Code0 helped:**
+  It produced the whole skeleton in one run: the API client, the auth
+  context, the route guards, the layout, both forms with error messages, and
+  the base styles. Its own `cd frontend && npm run build` passed.
+
+- **What I verified independently:**
+  - **The Dashboard was never rendered.** `/` rendered `<Layout />`, but
+    Layout's `<Outlet />` had no child route, so a logged-in user saw an empty
+    page under the top bar. A passing build can't catch this; only reading
+    the routes or opening the app shows it. Fixed with a nested route:
+    `<Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>` with
+    `<Route path="/" element={<Dashboard />} />` inside it.
+  - **Two separate auth states.** `main.jsx` and `App.jsx` both wrapped the
+    app in `<AuthProvider>`. Code0 noticed this itself and removed one, then
+    put it back in its final rewrite of `App.jsx`.
+  - Code0's plan submission failed once with an MCP error and it recovered
+    on its own (see Challenge 6).
+  - **Side effect during render.** `setUnauthorizedHandler(...)` ran on every
+    render of `AuthProvider`; moved into a `useEffect` with `[]` so it runs once.
+  - `StrictMode` had been removed from `main.jsx`, and there were unused
+    imports (`useContext`, `useLocation`) in `ProtectedRoute.jsx`.
+  - **Verification ran from the wrong folder.** The plan's check ran
+    `npm run build` from the repo root, where there's no `package.json`, so
+    every task failed verification and nothing was committed, while Code0's
+    summary reported "clean runs". I added `cd frontend` to the verification
+    in my follow-up prompt.
+  - **One change beyond the prompt, for a real reason.** The lint rule
+    `react-refresh/only-export-components` rejects a file that exports both
+    a component and a hook, so Code0 moved `useAuth` into
+    `context/useAuth.js` and updated the imports. I checked that Layout,
+    ProtectedRoute, Login and Register all import from the new file.
+  - During the fix Code0 broke `AuthContext.jsx` more than once (a missing
+    `useState` import, a duplicated `tokenStore`) and needed about eight lint
+    runs before lint and build both passed. I re-read the final files rather
+    than trusting the summary.
+
+- **Test results:**
+
+  ```
+  ✅ npm run lint: 0 errors · npm run build: passes
+  ✅ Register → lands on the Dashboard with the username in the top bar
+  ```
+
+- **Outcome:**
+  A working frontend base: sign-up and login go through the real backend,
+  the session is restored from the token, and the Dashboard renders inside
+  the protected layout. The main lesson: "build passes" and "lint passes"
+  say nothing about whether the right page is shown. The missing child
+  route was only visible by reading `App.jsx` or opening the app.
+
+- **Screenshots:**
+
+  ![Frontend prompt (part 1)](screenshots/code0-7-prompt.png)
+  ![Frontend prompt (part 2)](screenshots/code0-7-prompt-2.png)
+  ![Code0's first summary: "3 consecutive clean runs"](screenshots/code0-7-summary.png)
+  ![Fix prompt](screenshots/code0-7-fix-prompt.png)
+  ![Code0's summary after the fix](screenshots/code0-7-fix-summary.png)
+  ![Dashboard after registering](screenshots/code0-7-browser.png)

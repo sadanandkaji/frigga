@@ -234,6 +234,48 @@ are often quicker to make by hand.
 
 ---
 
+## Challenge 6: Plan rejected by Code0's own tool, and verification run from the wrong folder
+
+**What happened**
+While planning the frontend, Code0's call to its own planning tool failed:
+
+```
+MCP error -32602: Input validation error: Invalid arguments for tool
+code0_plan_submit: Invalid input: expected array, received string at phases
+```
+
+Code0 retried and the plan went through. After the work was done, every task
+was marked *"The plan's own verification did not pass, so this task's work
+was NOT committed"*, with `npm error path ...\friga\package.json`, while
+Code0's summary said the build had "3 consecutive clean runs".
+
+**Cause**
+- The MCP error: the agent sent the plan's `phases` as a single string
+  instead of a list, so the tool's input check rejected it. This was a bug in
+  the agent's own tool call, not in my code.
+- The verification: the plan's check ran `npm run build` from the repo root.
+  `package.json` is in `frontend/`, so it could never pass. Code0's own runs
+  used `cd frontend && npm run build`, which is why its summary disagreed.
+
+**Workaround**
+- Nothing was needed for the MCP error; Code0 recovered, and I checked that
+  the plan it saved matched my prompt.
+- In the follow-up prompt I wrote the verification commands with the folder
+  included (`cd frontend && npm run build`, `cd frontend && npm run lint`).
+- As before, I reviewed the files myself and committed manually. The build
+  passing also didn't prove the app worked: the Dashboard was never rendered
+  (see Activity 7), which I only found by reading `App.jsx`.
+
+**Lesson**
+In a repo with separate `frontend/` and `backend/` folders, always say which
+folder a command runs in. And when the agent's summary and the tool's own
+report disagree, trust neither until you've checked the code and run the app.
+
+![MCP error from code0_plan_submit](screenshots/code0-challenge-6-plan-submit.png)
+![Code0's summary claiming clean runs](screenshots/code0-7-summary.png)
+
+---
+
 ## Overall
 
 Code0 was useful for design discussion and for generating the first version
